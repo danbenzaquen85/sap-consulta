@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JFK · Consulta de Artículos SAP</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink:        #0E1016;
+    --ink-700:    #34363B;
+    --ink-500:    #6E7178;
+    --ink-300:    #C4C6CA;
+    --ink-100:    #E5E7EA;
+    --ink-50:     #F4F5F7;
+    --cream:      #FFFBF2;
+    --punch:      #FF6B35;
+    --punch-h:    #E55A28;
+    --electric:   #009FE3;
+    --success:    #00B0AD;
+    --warning:    #FFB627;
+    --error:      #E94734;
+    --bg:         var(--cream);
+    --surface:    #FFFFFF;
+    --border:     var(--ink-100);
+    --text:       var(--ink);
+    --muted:      var(--ink-500);
+    --radius:     12px;
+    --radius-sm:  8px;
+    --shadow:     0 2px 16px rgba(14,16,22,0.08);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:      #0E1016;
+      --surface: #1A1D22;
+      --border:  #34363B;
+      --text:    #FFFBF2;
+      --muted:   #98999B;
+    }
+  }
+
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* ── Header ── */
+  .app-header {
+    background: var(--ink);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .logo {
+    font-size: 1.5rem;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    color: #FFFFFF;
+  }
+  .logo sup { font-size: 0.3em; color: var(--punch); vertical-align: super; }
+  .header-divider { width: 1px; height: 18px; background: rgba(255,255,255,0.15); }
+  .header-sub { font-size: 0.75rem; color: rgba(255,255,255,0.55); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+
+  /* ── Layout ── */
+  .container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* ── Config panel ── */
+  .config-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+  .config-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+  }
+  .config-toggle:hover { background: var(--ink-50); }
+  .config-icon { font-size: 1.1rem; }
+  .config-toggle .chevron { margin-left: auto; transition: transform 0.2s; font-size: 0.85rem; color: var(--muted); }
+  .config-toggle.open .chevron { transform: rotate(180deg); }
+  .config-body { display: none; padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--border); }
+  .config-body.open { display: block; }
+  .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem; }
+  .config-grid .full { grid-column: 1 / -1; }
+  .field { display: flex; flex-direction: column; gap: 0.3rem; }
+  .field label { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+  .field input {
+    height: 38px;
+    padding: 0 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  .field input:focus { outline: none; border-color: var(--punch); }
+  .config-note {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 0.85rem;
+    padding: 0.6rem 0.85rem;
+    background: var(--ink-50);
+    border-radius: var(--radius-sm);
+    line-height: 1.5;
+  }
+  @media (prefers-color-scheme: dark) {
+    .config-note { background: rgba(255,255,255,0.05); }
+    .config-toggle:hover { background: rgba(255,255,255,0.04); }
+  }
+
+  /* ── Search bar ── */
+  .search-bar {
+    display: flex;
+    gap: 0.65rem;
+    margin-bottom: 1.5rem;
+  }
+  .search-input-wrap { flex: 1; position: relative; }
+  .search-input-wrap svg {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .search-input {
+    width: 100%;
+    height: 48px;
+    padding: 0 1rem 0 2.75rem;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 1rem;
+    font-family: inherit;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { outline: none; border-color: var(--punch); }
+  .search-input::placeholder { font-weight: 400; letter-spacing: 0; }
+  .btn-search {
+    height: 48px;
+    padding: 0 1.5rem;
+    background: var(--punch);
+    color: #FFFFFF;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn-search:hover { background: var(--punch-h); }
+  .btn-search:active { transform: scale(0.97); }
+  .btn-search:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── Result card ── */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .result-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .item-icon {
+    width: 52px; height: 52px;
+    border-radius: var(--radius-sm);
+    background: rgba(0,159,227,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.6rem;
+  }
+  .item-code { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 0.2rem; }
+  .item-name { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.5rem; line-height: 1.4; }
+  .badges { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 99px;
+    letter-spacing: 0.02em;
+  }
+  .badge-green { background: rgba(0,176,173,0.15); color: var(--success); }
+  .badge-red   { background: rgba(233,71,52,0.12); color: var(--error); }
+  .badge-gray  { background: var(--ink-100); color: var(--ink-700); }
+  @media (prefers-color-scheme: dark) {
+    .badge-gray { background: rgba(255,255,255,0.1); color: var(--muted); }
+  }
+
+  /* ── Metrics grid ── */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+  }
+  @media (max-width: 600px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+  .metric {
+    padding: 1rem 1.25rem;
+    border-right: 1px solid var(--border);
+  }
+  .metric:last-child { border-right: none; }
+  .metric-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 0.3rem;
+  }
+  .metric-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-value.green { color: var(--success); }
+  .metric-value.amber { color: var(--warning); }
+  .metric-value.red   { color: var(--error); }
+
+  /* ── Details section ── */
+  .section { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); }
+  .section:last-child { border-bottom: none; }
+  .section-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.85rem;
+  }
+
+  /* Precio cards */
+  .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; }
+  .price-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+  }
+  .price-card.highlight { border-color: var(--success); background: rgba(0,176,173,0.06); }
+  .price-label { font-size: 0.7rem; font-weight: 600; color: var(--muted); margin-bottom: 0.2rem; }
+  .price-value { font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .price-value.accent { color: var(--success); }
+  .margin-pill {
+    display: inline-block;
+    margin-top: 0.3rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: rgba(0,176,173,0.12);
+    color: var(--success);
+  }
+
+  /* Details table */
+  .detail-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .detail-table tr { border-bottom: 1px solid var(--border); }
+  .detail-table tr:last-child { border-bottom: none; }
+  .detail-table td { padding: 0.55rem 0; }
+  .detail-table td:first-child { color: var(--muted); width: 50%; }
+  .detail-table td:last-child { font-weight: 600; text-align: right; }
+
+  /* Warehouses table */
+  .whs-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .whs-table th {
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding: 0 0 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .whs-table th:not(:first-child) { text-align: right; }
+  .whs-table td { padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+  .whs-table tr:last-child td { border-bottom: none; }
+  .whs-table td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .whs-name { font-weight: 600; }
+  .whs-code { font-size: 0.75rem; color: var(--muted); font-family: monospace; }
+
+  /* ── Estado / placeholders ── */
+  .status-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 3rem 2rem;
+    text-align: center;
+    color: var(--muted);
+  }
+  .status-icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.4; }
+  .status-msg { font-size: 0.95rem; }
+
+  .error-banner {
+    background: rgba(233,71,52,0.08);
+    border: 1px solid rgba(233,71,52,0.3);
+    border-radius: var(--radius-sm);
+    padding: 0.85rem 1.1rem;
+    color: var(--error);
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+  .error-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+  /* Spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 28px; height: 28px;
+    border: 3px solid var(--border);
+    border-top-color: var(--punch);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 0.75rem;
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="logo">JFK<sup>®</sup></div>
+  <div class="header-divider"></div>
+  <div class="header-sub">Consulta de Artículos · SAP B1</div>
+</header>
+
+<div class="container">
+
+  <!-- Config panel -->
+  <div class="config-panel">
+    <button class="config-toggle" id="cfg-toggle" onclick="toggleConfig()">
+      <span class="config-icon">⚙️</span>
+      Configuración de conexión SQL Server
+      <span class="chevron">▼</span>
+    </button>
+    <div class="config-body" id="cfg-body">
+      <div class="config-grid">
+        <div class="field">
+          <label>Servidor (IP pública)</label>
+          <input type="text" id="cfg-server" placeholder="203.0.113.45">
+        </div>
+        <div class="field">
+          <label>Puerto</label>
+          <input type="text" id="cfg-port" placeholder="1433" value="1433">
+        </div>
+        <div class="field">
+          <label>Base de datos SAP</label>
+          <input type="text" id="cfg-db" placeholder="SBO_JFKINTL">
+        </div>
+        <div class="field">
+          <label>Usuario SQL Server</label>
+          <input type="text" id="cfg-user" placeholder="sa">
+        </div>
+        <div class="field full">
+          <label>Contraseña</label>
+          <input type="password" id="cfg-pass" placeholder="••••••••">
+        </div>
+      </div>
+      <p class="config-note">
+        💡 <strong>Tip:</strong> Para no tener que ingresar las credenciales cada vez, configura las variables de entorno
+        <code>SAP_SQL_SERVER</code>, <code>SAP_SQL_DATABASE</code>, <code>SAP_SQL_USER</code> y
+        <code>SAP_SQL_PASSWORD</code> en el panel de Netlify → Site settings → Environment variables.
+        Si están configuradas ahí, deja estos campos vacíos.
+      </p>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-bar">
+    <div class="search-input-wrap">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        id="item-input"
+        class="search-input"
+        placeholder="Código de artículo SAP (ej: A10023)"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+      >
+    </div>
+    <button class="btn-search" id="btn-search" onclick="buscar()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      Buscar
+    </button>
+  </div>
+
+  <!-- Result area -->
+  <div id="result-area">
+    <div class="status-box">
+      <div class="status-icon">📦</div>
+      <div class="status-msg">Ingresa un código de artículo para consultar stock, precios y costos desde SAP B1</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function toggleConfig() {
+  const btn  = document.getElementById('cfg-toggle');
+  const body = document.getElementById('cfg-body');
+  btn.classList.toggle('open');
+  body.classList.toggle('open');
+}
+
+function getConfig() {
+  return {
+    server:   document.getElementById('cfg-server').value.trim(),
+    port:     document.getElementById('cfg-port').value.trim() || '1433',
+    database: document.getElementById('cfg-db').value.trim(),
+    user:     document.getElementById('cfg-user').value.trim(),
+    password: document.getElementById('cfg-pass').value,
+  };
+}
+
+function fmt(n, decimals = 2) {
+  if (n === null || n === undefined || n === '') return '—';
+  return Number(n).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+function fmtN(n) {
+  if (n === null || n === undefined) return '—';
+  return Number(n).toLocaleString('en-US');
+}
+
+async function buscar() {
+  const code = document.getElementById('item-input').value.trim().toUpperCase();
+  if (!code) {
+    showError('Ingresa un código de artículo primero.');
+    return;
+  }
+
+  const area = document.getElementById('result-area');
+  const btn  = document.getElementById('btn-search');
+  btn.disabled = true;
+  area.innerHTML = `<div class="status-box"><div class="spinner"></div><div class="status-msg">Consultando SAP B1...</div></div>`;
+
+  const cfg = getConfig();
+
+  try {
+    const res = await fetch('/.netlify/functions/sap-item', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...cfg, itemCode: code }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok || data.error) {
+      area.innerHTML = `
+        <div class="error-banner">
+          <span class="error-icon">⚠️</span>
+          <span>${escHtml(data.error || 'Error desconocido del servidor')}</span>
+        </div>
+        <div class="status-box">
+          <div class="status-icon">🔌</div>
+          <div class="status-msg">Revisa la configuración de conexión e intenta de nuevo</div>
+        </div>`;
+      return;
+    }
+
+    area.innerHTML = renderItem(data);
+  } catch (e) {
+    area.innerHTML = `
+      <div class="error-banner">
+        <span class="error-icon">⚠️</span>
+        <span>No se pudo contactar la función. Verifica que el sitio esté desplegado en Netlify.<br>
+        <small style="opacity:0.75">${escHtml(e.message)}</small></span>
+      </div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderItem(d) {
+  const disp = Number(d.disponible || 0);
+  const stockClass = disp > 100 ? 'green' : disp > 0 ? 'amber' : 'red';
+  const active = d.Canceled === 'N' || d.Canceled === null;
+
+  const margen = d.precio_kennedy && d.ultimo_costo_compra
+    ? (((d.precio_kennedy / d.ultimo_costo_compra) - 1) * 100).toFixed(1) + '%'
+    : null;
+
+  const whs = (d.warehouses || []);
+  const whsHtml = whs.length === 0 ? '' : `
+    <div class="section">
+      <div class="section-title">Stock por almacén</div>
+      <table class="whs-table">
+        <thead>
+          <tr>
+            <th>Almacén</th>
+            <th>En mano</th>
+            <th>Comprometido</th>
+            <th>En pedido</th>
+            <th>Disponible</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${whs.map(w => {
+            const dispW = Number(w.disponible || 0);
+            const dispColor = dispW > 0 ? '#00B0AD' : '#E94734';
+            return `<tr>
+              <td>
+                <div class="whs-name">${escHtml(w.WhsName || w.WhsCode)}</div>
+                <div class="whs-code">${escHtml(w.WhsCode)}</div>
+              </td>
+              <td>${fmtN(w.OnHand)}</td>
+              <td style="color:#FFB627">${fmtN(w.comprometido)}</td>
+              <td>${fmtN(w.en_pedido)}</td>
+              <td style="color:${dispColor};font-weight:700">${fmtN(w.disponible)}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+
+  return `
+    <div class="result-card">
+
+      <div class="result-header">
+        <div class="item-icon">📦</div>
+        <div>
+          <div class="item-code">${escHtml(d.ItemCode)}</div>
+          <div class="item-name">${escHtml(d.ItemName || '—')}</div>
+          <div class="badges">
+            <span class="badge ${active ? 'badge-green' : 'badge-red'}">${active ? 'Activo' : 'Cancelado'}</span>
+            ${d.ItmsGrpNam ? `<span class="badge badge-gray">${escHtml(d.ItmsGrpNam)}</span>` : ''}
+            ${d.um_venta   ? `<span class="badge badge-gray">UM: ${escHtml(d.um_venta)}</span>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">En mano</div>
+          <div class="metric-value">${fmtN(d.stock_total)}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Disponible</div>
+          <div class="metric-value ${stockClass}">${fmtN(d.disponible)}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Comprometido</div>
+          <div class="metric-value amber">${fmtN(d.comprometido)}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">En pedido</div>
+          <div class="metric-value">${fmtN(d.en_pedido)}</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Precios</div>
+        <div class="price-grid">
+          <div class="price-card highlight">
+            <div class="price-label">Lista Kennedy (#26)</div>
+            <div class="price-value accent">$${fmt(d.precio_kennedy)}</div>
+            ${margen ? `<span class="margin-pill">+${margen} s/ costo</span>` : ''}
+          </div>
+          <div class="price-card">
+            <div class="price-label">Último costo compra</div>
+            <div class="price-value">$${fmt(d.ultimo_costo_compra)}</div>
+          </div>
+          <div class="price-card">
+            <div class="price-label">Precio promedio</div>
+            <div class="price-value">$${fmt(d.precio_promedio)}</div>
+          </div>
+          <div class="price-card">
+            <div class="price-label">Precio estándar</div>
+            <div class="price-value">$${fmt(d.precio_estandar)}</div>
+          </div>
+          ${d.fob_cost != null ? `
+          <div class="price-card">
+            <div class="price-label">FOB</div>
+            <div class="price-value">$${fmt(d.fob_cost)}</div>
+          </div>` : ''}
+          ${d.cif_cost != null ? `
+          <div class="price-card">
+            <div class="price-label">CIF</div>
+            <div class="price-value">$${fmt(d.cif_cost)}</div>
+          </div>` : ''}
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Datos logísticos</div>
+        <table class="detail-table">
+          <tr><td>Unidad de medida venta</td><td>${escHtml(d.um_venta || '—')}</td></tr>
+          <tr><td>Unidad de medida compra</td><td>${escHtml(d.um_compra || '—')}</td></tr>
+          <tr><td>Peso unitario (kg)</td><td>${d.peso_kg != null ? Number(d.peso_kg).toFixed(3) + ' kg' : '—'}</td></tr>
+          <tr><td>Volumen unitario</td><td>${d.volumen != null ? Number(d.volumen).toFixed(4) : '—'}</td></tr>
+          <tr><td>Grupo de artículos</td><td>${escHtml(d.ItmsGrpNam || '—')}</td></tr>
+          <tr><td>Gestiona inventario</td><td>${d.InvntItem === 'Y' ? '✅ Sí' : '❌ No'}</td></tr>
+          <tr><td>Artículo de venta</td><td>${d.SellItem === 'Y' ? '✅ Sí' : '❌ No'}</td></tr>
+          <tr><td>Artículo de compra</td><td>${d.PrchseItem === 'Y' ? '✅ Sí' : '❌ No'}</td></tr>
+        </table>
+      </div>
+
+      ${whsHtml}
+
+    </div>`;
+}
+
+function showError(msg) {
+  document.getElementById('result-area').innerHTML = `
+    <div class="error-banner">
+      <span class="error-icon">⚠️</span>
+      <span>${escHtml(msg)}</span>
+    </div>`;
+}
+
+function escHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+document.getElementById('item-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') buscar();
+});
+</script>
+</body>
+</html>

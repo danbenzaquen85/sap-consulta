@@ -1,0 +1,8 @@
+{
+  "name": "sap-consulta-articulos",
+  "version": "1.0.0",
+  "description": "Consulta de artículos SAP B1 via SQL Server",
+  "dependencies": {
+    "mssql": "^10.0.1"
+  }
+}
